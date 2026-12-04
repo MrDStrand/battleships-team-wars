@@ -15,7 +15,7 @@ const cleanCode=value=>typeof value==='string'?value.trim().toUpperCase():'';
 const validCode=code=>/^[A-HJ-NP-Z2-9]{6}$/.test(code);
 const newCode=()=>{const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code;do{code=Array.from({length:6},()=>chars[crypto.randomInt(chars.length)]).join('')}while(rooms.has(code));return code};
 function createGame(code){
- let g={phase:'lobby',teams:{Blue:fresh(),Red:fresh()},players:new Map(),hosts:new Set(),turn:'Blue',winner:null,deadline:null,clock:null,history:[],events:[],round:1};
+ let g={phase:'lobby',teams:{Blue:fresh(),Red:fresh()},players:new Map(),hosts:new Set(),turn:'Blue',winner:null,deadline:null,clock:null,history:[],events:[]};
  let idleTimer=null;
  function hasConnections(){
   // Use live sockets, not merely retained player IDs or stale socket references.
@@ -64,11 +64,11 @@ function fire(t,c){
  const square=String.fromCharCode(65+Number(c.split(',')[1]))+(10-Number(c.split(',')[0]));
  log(t+' fired at '+square+': '+(sunk?targetShip.name+' SUNK':result));
  if(enemy.ships.every(ship=>ship.cells.every(x=>a.shots.includes(x)))){g.phase='finished';g.winner=t;clear();log(t+' wins!')}
- else{if(t==='Red')g.round++;g.turn=other(t);reset(g.turn);timer()}
+ else{g.turn=other(t);reset(g.turn);timer()}
 }
 function resolve(t){if(g.phase!=='battle'||g.turn!==t)return;let win=Object.entries(tally(t)).find(([k,v])=>v>=need(t));if(win)fire(t,win[0])}
 
- function view(p,host){let s={roomCode:code,round:g.round,phase:g.phase,turn:g.turn,winner:g.winner,deadline:g.deadline,history:g.history.slice(-12),events:g.events.slice(-50),teams:Object.fromEntries(T.map(t=>[t,{players:members(t).map(x=>({name:x.name,online:!!x.sid,...(host?{id:x.id}:{})})),placedCount:g.teams[t].ships.length,sunk:g.teams[t].ships.filter(x=>x.cells.every(c=>g.teams[other(t)].shots.includes(c))).length}]))};if(p){let t=p.team,a=g.teams[t],b=g.teams[other(t)];s.me={id:p.id,name:p.name,team:t};s.board={size:SIZE,ships:a.ships.map(x=>({...x,hits:x.cells.filter(c=>b.shots.includes(c))})),incoming:b.shots,latestIncoming:b.shots.at(-1)||null,opponentVotes:tally(other(t)),opponentPeeks:b.peeks.map(e=>({cell:e.cell,round:e.round})),attacks:a.shots,hitCells:a.shots.filter(c=>placed(other(t)).includes(c)),sunkEnemy:b.ships.filter(x=>x.cells.every(c=>a.shots.includes(c))).map(x=>x.cells),sunkEnemyShips:b.ships.filter(x=>x.cells.every(c=>a.shots.includes(c))).map(x=>({name:x.name,cells:x.cells})),locked:a.locked,options:g.phase==='battle'&&g.turn===t?opts(t):[],votes:tally(t),myVote:a.votes[p.id]||null,peekRemaining:p.peekRound===g.round?0:1,privatePeeks:(p.privatePeeks||[]).slice(-30),eligible:a.eligible.length,needed:need(t)}}if(host){s.host=true;s.admin=Object.fromEntries(T.map(t=>[t,{ships:g.teams[t].ships,peeks:g.teams[t].peeks.map(x=>({cell:x.cell,round:x.round})),latestIncoming:g.teams[other(t)].shots.at(-1)||null,locked:g.teams[t].locked,votes:tally(t),eligible:g.teams[t].eligible.length,shots:g.teams[t].shots}]))}return s}
+ function view(p,host){let s={roomCode:code,phase:g.phase,turn:g.turn,winner:g.winner,deadline:g.deadline,history:g.history.slice(-12),events:g.events.slice(-50),teams:Object.fromEntries(T.map(t=>[t,{players:members(t).map(x=>({name:x.name,online:!!x.sid,...(host?{id:x.id}:{})})),placedCount:g.teams[t].ships.length,sunk:g.teams[t].ships.filter(x=>x.cells.every(c=>g.teams[other(t)].shots.includes(c))).length}]))};if(p){let t=p.team,a=g.teams[t],b=g.teams[other(t)];s.me={id:p.id,name:p.name,team:t};s.board={size:SIZE,ships:a.ships.map(x=>({...x,hits:x.cells.filter(c=>b.shots.includes(c))})),incoming:b.shots,latestIncoming:b.shots.at(-1)||null,opponentVotes:tally(other(t)),opponentPeeks:b.peeks.map(e=>({cell:e.cell})),attacks:a.shots,hitCells:a.shots.filter(c=>placed(other(t)).includes(c)),sunkEnemy:b.ships.filter(x=>x.cells.every(c=>a.shots.includes(c))).map(x=>x.cells),sunkEnemyShips:b.ships.filter(x=>x.cells.every(c=>a.shots.includes(c))).map(x=>({name:x.name,cells:x.cells})),locked:a.locked,options:g.phase==='battle'&&g.turn===t?opts(t):[],votes:tally(t),myVote:a.votes[p.id]||null,peekRemaining:p.peekUsed?0:1,privatePeeks:p.privatePeek?[p.privatePeek]:[],eligible:a.eligible.length,needed:need(t)}}if(host){s.host=true;s.admin=Object.fromEntries(T.map(t=>[t,{ships:g.teams[t].ships,peeks:g.teams[t].peeks.map(x=>({cell:x.cell})),latestIncoming:g.teams[other(t)].shots.at(-1)||null,locked:g.teams[t].locked,votes:tally(t),eligible:g.teams[t].eligible.length,shots:g.teams[t].shots}]))}return s}
 
  function send(){
   for(const sock of io.sockets.sockets.values()){
@@ -155,7 +155,7 @@ io.on('connection',sock=>{
   if(room.g.phase!=='lobby')return ack?.({ok:false,error:'This game has already started'});
   if([...room.g.players.values()].some(p=>p.name.toLowerCase()===name.toLowerCase()))return ack?.({ok:false,error:'Name already in use in this room'});
   const team=room.g.teams.Blue&&[...room.g.players.values()].filter(p=>p.team==='Blue').length<=[...room.g.players.values()].filter(p=>p.team==='Red').length?'Blue':'Red';
-  const p={id:crypto.randomBytes(16).toString('hex'),name,team,sid:sock.id,peekRound:0,privatePeeks:[]};
+  const p={id:crypto.randomBytes(16).toString('hex'),name,team,sid:sock.id,peekUsed:false,privatePeek:null};
   if(!enter(sock,room,'player'))return ack?.({ok:false,error:'Cannot join this room'});
   room.g.players.set(p.id,p);tokens.set(p.id,code);room.cancelIdle();
   ack?.({ok:true,token:p.id,roomCode:code});room.send();
@@ -171,16 +171,15 @@ io.on('connection',sock=>{
   const {room,p}=record,g=room.g;
   if(g.phase!=='battle'&&g.phase!=='paused')return ack?.({ok:false,error:'Peek is available during the match only'});
   if(!validCell(cell))return ack?.({ok:false,error:'Invalid peek square'});
-  if(p.peekRound===g.round)return ack?.({ok:false,error:'Your peek for this round has already been used'});
+  if(p.peekUsed)return ack?.({ok:false,error:'Your single peek for this game has already been used'});
   const enemy=g.teams[p.team==='Blue'?'Red':'Blue'];
   const hit=enemy.ships.some(ship=>ship.cells.includes(cell));
-  p.peekRound=g.round;
-  p.privatePeeks.push({cell,hit,round:g.round});
-  p.privatePeeks=p.privatePeeks.slice(-30);
-  g.teams[p.team].peeks.push({cell,round:g.round});
+  p.peekUsed=true;
+  p.privatePeek={cell,hit};
+  g.teams[p.team].peeks.push({cell});
   g.teams[p.team].peeks=g.teams[p.team].peeks.slice(-100);
   // Only the calling socket gets hit/miss. All other clients see position only.
-  ack?.({ok:true,cell,hit,round:g.round});
+  ack?.({ok:true,cell,hit});
   room.send();
  });
  sock.on('target:lock',(cell,ack)=>{
@@ -225,13 +224,13 @@ io.on('connection',sock=>{
     g.teams={Blue:fresh(),Red:fresh()};
     return ack?.({ok:false,error:'Could not generate fleets, try again'});
    }
-   g.phase='battle';g.turn='Blue';g.round=1;for(const p of g.players.values()){p.peekRound=0;p.privatePeeks=[]}room.reset('Blue');room.timer();room.log('Fleets deployed automatically. Blue attacks first!');
+   g.phase='battle';g.turn='Blue';for(const p of g.players.values()){p.peekUsed=false;p.privatePeek=null}room.reset('Blue');room.timer();room.log('Fleets deployed automatically. Blue attacks first!');
   }else if(op==='pause'){
    if(g.phase!=='battle')return ack?.({ok:false,error:'Not in battle'});room.clear();g.phase='paused';
   }else if(op==='resume'){
    if(g.phase!=='paused')return ack?.({ok:false,error:'Not paused'});g.phase='battle';room.timer();
   }else{
-   room.clear();g.phase='lobby';g.teams={Blue:fresh(),Red:fresh()};g.turn='Blue';g.round=1;g.winner=null;g.history=[];g.events=[];for(const p of g.players.values()){p.peekRound=0;p.privatePeeks=[]}
+   room.clear();g.phase='lobby';g.teams={Blue:fresh(),Red:fresh()};g.turn='Blue';g.winner=null;g.history=[];g.events=[];for(const p of g.players.values()){p.peekUsed=false;p.privatePeek=null}
   }
   ack?.({ok:true});room.send();
  });
