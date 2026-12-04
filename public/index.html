@@ -40,13 +40,13 @@
     <article class="panel battle-board your-board">
       <div class="board-heading"><span class="board-icon">◈</span><div><span class="overline">FRIENDLY TERRITORY</span><h3>YOU <small>YOUR FLEET</small></h3></div><span class="board-tag">DEFENSE</span></div>
       <div class="board-shell"><div class="axis-top" aria-hidden="true"></div><div class="axis-left" aria-hidden="true"></div><div id="own" class="board"></div></div>
-      <div class="board-footer"><span>◈ FLEET DEPLOYED</span><span>◎ ENEMY VOTES · ◉ ENEMY PEEKS</span></div>
+      <div class="board-footer"><span>◈ FLEET DEPLOYED</span><span>◎ ENEMY VOTES · ◉ ENEMY PEEKS</span></div><p id="enemy-activity" class="enemy-activity" role="status">OPPONENT TARGETING · NO ACTIVITY</p>
     </article>
     <article class="panel battle-board enemy-board-panel">
       <div class="board-heading"><span class="board-icon danger-icon">◎</span><div><span class="overline">HOSTILE TERRITORY</span><h3>ENEMY <small>ATTACK GRID</small></h3></div><span class="board-tag hostile">TARGETING</span></div>
       <div class="board-shell"><div class="axis-top" aria-hidden="true"></div><div class="axis-left" aria-hidden="true"></div><div id="enemy" class="board"></div></div>
       <div class="enemy-tools"><button type="button" id="peek-mode" class="peek-mode" aria-pressed="false">◉ PEEK <span id="peek-left">1 LEFT</span></button><button type="button" id="lock-mode" class="mode-switch" role="switch" aria-label="Attack grid mode: Vote or Lock" aria-checked="false"><span class="switch-choice switch-vote">VOTE</span><span class="switch-choice switch-lock">LOCK</span><span class="switch-thumb" aria-hidden="true"></span></button><span id="lock-status" role="status">VOTE for attacks • LOCK to mark water off limits</span></div>
-      <p id="votestatus"></p><div id="peek-result" class="peek-result" role="status" aria-live="polite">One private peek per round. Select PEEK and choose any square.</div><div id="peek-history" class="peek-history"></div>
+      <p id="votestatus"></p><div id="peek-result" class="peek-result" role="status" aria-live="polite">One private peek per game. Select PEEK and choose any enemy square.</div><div id="peek-history" class="peek-history"></div>
     </article>
     <aside class="command-rail command-rail-right">
       <section class="panel status-panel"><div class="overline">OPERATIONAL STATUS</div><h3>FLEET STRENGTH</h3><div id="teams"></div></section>
