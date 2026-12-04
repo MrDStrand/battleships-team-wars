@@ -366,3 +366,23 @@ body.command-ui .radar .radar-sweep::after{
 .room-share-actions button{background:#145f70;border:1px solid #4bafbf;color:#e7f9ff;font-size:12px}
 #room-share-status{font-size:11px;color:#8bfcce}
 @media(max-width:580px){.gm-room-bar strong{font-size:22px}.room-share-actions button{padding:9px 11px}}
+
+/* Private once-per-match Peek and visible enemy vote activity. */
+.command-ui .enemy-tools{flex-wrap:wrap}
+.command-ui .peek-mode{min-width:110px;padding:8px 10px;background:#144d63;color:#e6fdff;border:1px solid #65cbe0;border-radius:7px;cursor:pointer;font:900 11px monospace}
+.command-ui .peek-mode[aria-pressed="true"]{background:#15584c;border-color:#70ffda;box-shadow:0 0 0 2px #52e9c366}
+.command-ui .peek-mode:disabled{opacity:.55;cursor:not-allowed}
+.command-ui #peek-left{display:block;color:#a6f1db;font-size:10px;margin-top:3px}
+.command-ui .peek-result{font:11px/1.5 monospace;padding:6px 9px;margin:6px 0 2px;border:1px solid #226175;color:#bceee9;background:#082c3b;border-radius:6px}
+.command-ui .peek-history{font:10px monospace;color:#e5cc91;min-height:12px}
+.command-ui .enemy-activity{font:10px/1.4 monospace;color:#ffc38d;margin:6px 0 0;padding:5px 9px;border:1px solid #724d3a;background:#34291f;border-radius:6px}
+.command-ui #own .cell{position:relative}
+.command-ui #own .cell .enemy-vote-count{position:absolute;right:0;top:0;min-width:17px;padding:1px 2px;border-radius:3px;background:#e6a14e;color:#21160c;font:900 10px/1.2 monospace;z-index:5;pointer-events:none}
+.command-ui #own .cell.enemy-vote-activity{outline:2px solid #e6a14e;outline-offset:-2px}
+.command-ui #own .cell .enemy-peek-indicator{position:absolute;left:1px;bottom:1px;color:#ed80ff;font:900 16px/1 monospace;text-shadow:0 0 5px #341046;z-index:6;pointer-events:none}
+.command-ui #own .cell.opponent-peeked{box-shadow:inset 0 0 0 2px #ce69de}
+.command-ui #enemy .cell{position:relative}
+.command-ui #enemy .cell .my-peek-indicator{position:absolute;left:1px;bottom:0;padding:1px;background:#112c3a;border:1px solid #d5faff;border-radius:3px;font:900 9px monospace;z-index:7;color:#9bffcc;pointer-events:none}
+.command-ui #enemy .cell .my-peek-indicator.peek-miss{color:#d5c6e8}
+.command-ui #enemy .cell.peek-target:not(.island){cursor:crosshair!important;outline:1px solid #54f4cc;outline-offset:-1px}
+.command-ui #enemy .cell.peek-target:hover{background:#176a65!important}
