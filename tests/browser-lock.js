@@ -123,13 +123,9 @@ async function main(){
   assert.equal(await blue1.locator('#own .cell.island,#enemy .cell.island').count(),0,'Island cells must be removed');
   await red1.locator('#peek-mode').click();
   await red1.locator('#enemy button.cell[data-cell="0,1"]').click();
-  await red1.locator('#peek-result').getByText(/PRIVATE INTEL/).waitFor({timeout:8000}).catch(async()=>{
-    assert.match(await red1.locator('#peek-result').innerText(),/PRIVATE INTEL/);
-  });
+  await red1.waitForFunction(()=>document.getElementById('peek-result').textContent.includes('PRIVATE INTEL'));
   assert.match(await red1.locator('#peek-result').innerText(),/HIT|MISS/,'Peek result not shown privately');
-  await red1.locator('#peek-left').getByText('USED').waitFor({timeout:8000}).catch(async()=>{
-    assert.equal(await red1.locator('#peek-left').innerText(),'USED');
-  });
+  await red1.waitForFunction(()=>document.getElementById('peek-left').textContent==='USED');
   assert.equal(await red1.locator('#peek-mode').isDisabled(),true,'Second peek must be unavailable');
   assert.equal(await red2.locator('#peek-history').innerText(),'','Private peek result leaked to teammate');
   await blue1.locator('#own button.cell[data-cell="0,1"].opponent-peeked').waitFor({timeout:8000});
