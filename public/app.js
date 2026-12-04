@@ -137,7 +137,7 @@ function board(el,ships,shots,hits,sunk,selectable,vote,votes={},size=10,latestI
   if(activity.privatePeek?.cell===cell){
    b.classList.add('my-private-peek');
    const tag=document.createElement('span');tag.className='my-peek-indicator '+(activity.privatePeek.hit?'peek-hit':'peek-miss');
-   tag.textContent=activity.privatePeek.hit?'P✓':'P–';
+   tag.textContent='';tag.setAttribute('aria-hidden','true');
    tag.title='Your PRIVATE peek: '+(activity.privatePeek.hit?'HIT':'MISS');
    b.append(tag);
   }
