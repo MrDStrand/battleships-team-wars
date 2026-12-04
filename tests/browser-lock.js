@@ -127,6 +127,14 @@ async function main(){
   assert.match(await red1.locator('#peek-result').innerText(),/HIT|MISS/,'Peek result not shown privately');
   await red1.waitForFunction(()=>document.getElementById('peek-left').textContent==='USED');
   assert.equal(await red1.locator('#peek-mode').isDisabled(),true,'Second peek must be unavailable');
+  const privateMarker=red1.locator('#enemy button.cell[data-cell="0,1"] .my-peek-indicator');
+  await privateMarker.waitFor({state:'visible',timeout:8000});
+  assert.equal(await privateMarker.innerText(),'','Private peek result should be represented by a color square without a letter');
+  const peekWasHit=(await red1.locator('#peek-result').innerText()).includes('HIT');
+  assert.equal(await privateMarker.evaluate(el=>el.classList.contains('peek-hit')),peekWasHit,'Private peek hit/miss indicator has wrong color class');
+  assert.equal(await privateMarker.evaluate(el=>Math.round(el.getBoundingClientRect().width)),9,'Private peek indicator should be a compact 9px square');
+  assert.equal(await privateMarker.evaluate(el=>getComputedStyle(el).backgroundColor),peekWasHit?'rgb(211, 47, 69)':'rgb(228, 197, 107)','Private peek color should match red hit / yellow miss');
+
   assert.equal(await red2.locator('#peek-history').innerText(),'','Private peek result leaked to teammate');
   await blue1.locator('#own button.cell[data-cell="0,1"].opponent-peeked').waitFor({timeout:8000});
   assert.equal(await blue1.locator('#own button.cell[data-cell="0,1"] .enemy-peek-indicator').count(),1,'Opposing peek square not highlighted');
