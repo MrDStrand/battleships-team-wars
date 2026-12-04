@@ -90,13 +90,13 @@ function shipSegment(cells,cell){
  if(position===last)return horizontal?'▶':'▼';
  return horizontal?'━':'┃';
 }
-function board(el,ships,shots,hits,sunk,selectable,vote,votes={},islands=[],size=10,latestIncoming=null,locked=[],sunkShips=[],lockEnabled=false,activity={}){
- const occupied=new Set(ships.flatMap(s=>s.cells)),shotSet=new Set(shots),hitSet=new Set(hits),sunkSet=new Set(sunk.flat()),allowed=new Set(selectable),land=new Set(islands),lockedSet=new Set(locked),shipByCell=new Map(),ownShipByCell=new Map();
+function board(el,ships,shots,hits,sunk,selectable,vote,votes={},size=10,latestIncoming=null,locked=[],sunkShips=[],lockEnabled=false,activity={}){
+ const occupied=new Set(ships.flatMap(s=>s.cells)),shotSet=new Set(shots),hitSet=new Set(hits),sunkSet=new Set(sunk.flat()),allowed=new Set(selectable),lockedSet=new Set(locked),shipByCell=new Map(),ownShipByCell=new Map();
  for(const ownShip of ships)for(const segment of ownShip.cells)ownShipByCell.set(segment,ownShip);
  for(const ship of sunkShips)for(const cell of ship.cells)shipByCell.set(cell,ship);
  el.style.setProperty('--grid-size',size);el.replaceChildren();
  for(let r=0;r<size;r++)for(let c=0;c<size;c++){
-  const cell=coord(r,c),b=document.createElement('button'),ship=shipByCell.get(cell),isLocked=lockedSet.has(cell),canLock=lockEnabled&&!land.has(cell)&&!shotSet.has(cell);
+  const cell=coord(r,c),b=document.createElement('button'),ship=shipByCell.get(cell),isLocked=lockedSet.has(cell),canLock=lockEnabled&&!shotSet.has(cell);
   b.type='button';b.className='cell';b.textContent='';b.setAttribute('aria-label','Square '+label(r,c));b.title='Square '+label(r,c);
   if(occupied.has(cell)){b.classList.add('ship','ship-hull');const ownShip=ownShipByCell.get(cell);b.textContent=shipSegment(ownShip.cells,cell);b.title=ownShip.name+' at '+label(r,c)}
   if(shotSet.has(cell)){const hit=hitSet.has(cell);if(hit&&el.id==='own')b.classList.remove('ship');b.classList.add(hit?(el.id==='own'?'own-hit':'hit'):'miss');b.title=(hit?'Hit':'Miss')+' at '+label(r,c);b.textContent=hit?'✕':'•'}
@@ -308,8 +308,8 @@ function render(s){
  }));
  const incomingHits=b.ships.flatMap(ship=>ship.hits);
  const attackEnabled=s.phase==='battle'&&s.turn===team;
- board($('own'),b.ships,b.incoming,incomingHits,[],[],null,{},[],b.size,b.latestIncoming,[],[],false,{opponentVotes:b.opponentVotes||{},opponentPeeks:b.opponentPeeks||[]});
- board($('enemy'),[],b.attacks,b.hitCells,b.sunkEnemy,attackEnabled?b.options:[],attackEnabled?b.myVote:null,attackEnabled?b.votes:{},[],b.size,null,b.locked||[],b.sunkEnemyShips||[],s.phase==='battle'||s.phase==='paused',{privatePeek:b.privatePeeks?.[0],peekMode});
+ board($('own'),b.ships,b.incoming,incomingHits,[],[],null,{},b.size,b.latestIncoming,[],[],false,{opponentVotes:b.opponentVotes||{},opponentPeeks:b.opponentPeeks||[]});
+ board($('enemy'),[],b.attacks,b.hitCells,b.sunkEnemy,attackEnabled?b.options:[],attackEnabled?b.myVote:null,attackEnabled?b.votes:{},b.size,null,b.locked||[],b.sunkEnemyShips||[],s.phase==='battle'||s.phase==='paused',{privatePeek:b.privatePeeks?.[0],peekMode});
  $('peek-left').textContent=b.peekRemaining?'1 LEFT':'USED';
  $('peek-mode').disabled=!b.peekRemaining||!(s.phase==='battle'||s.phase==='paused');
  $('peek-mode').setAttribute('aria-pressed',String(peekMode));
