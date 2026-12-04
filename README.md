@@ -1,6 +1,6 @@
 # Battleships — Team Wars
 
-Multiplayer 10x10 Battleships with randomly generated island obstacles on each team's board with five ships per team, automatic server-side random fleet placement and untimed majority-vote attacks. Live anonymous attack-vote counts are displayed on the enemy grid. The latest incoming enemy attack is outlined on each team's own grid.
+Multiplayer 10x10 Battleships with five ships per team, automatic server-side random fleet placement, untimed majority-vote attacks, and no islands. Each player receives one private Peek per entire match. Live anonymous attack-vote counts are displayed on the enemy grid. The latest incoming enemy attack is outlined on each team's own grid.
 
 ## Deploy
 
@@ -23,8 +23,8 @@ These controls are server-authorized using the existing `HOST_KEY`. Player IDs u
 
 - On **Enemy waters**, any registered player can **Shift-click or right-click a legal, unshot water square** to lock it for their entire team. Any teammate can unlock it using the same interaction. Locking and unlocking is also available through the Lock mode button (click/tap).
 - Locked squares appear **grey with 🔒**, synchronize instantly to all teammates, and are not offered as valid targets or accepted as votes by the server. Locking a square clears outstanding votes on that square without triggering an attack.
-- Locks are private to each team, may be changed during battle or pause (even when it is not that team's turn), and are cleared on game reset. Previously attacked squares and islands cannot be locked.
-- **Recommended method:** click the two-position **VOTE / LOCK** switch above Enemy waters to enable **LOCK MODE ON**. Click or tap any unshot non-island square to lock/unlock, including during the other team's turn. Flip the switch back to VOTE to return to voting. A normal click votes only in Vote mode and only on your team's turn. Shift-click/right-click remain optional shortcuts.
+- Locks are private to each team, may be changed during battle or pause (even when it is not that team's turn), and are cleared on game reset. Previously attacked squares cannot be locked.
+- **Recommended method:** click the two-position **VOTE / LOCK** switch above Enemy waters to enable **LOCK MODE ON**. Click or tap any unshot square to lock/unlock, including during the other team's turn. Flip the switch back to VOTE to return to voting. A normal click votes only in Vote mode and only on your team's turn. Shift-click/right-click remain optional shortcuts.
 - The grid uses persistent delegated event handlers rather than attaching a handler to each square after every redraw, and the frontend assets have versioned URLs to prevent stale cached scripts.
 - When every square of an enemy ship has been hit, **all its segments become a connected crimson hull** on the enemy board. The server reveals only fully sunk ships, not undiscovered ship positions. Hover a sunk segment to see the ship name.
 
@@ -43,7 +43,7 @@ The player interface uses an immersive, responsive tactical command-center layou
 - **Radar is functional:** it continuously sweeps while battle is active and plots blips for confirmed incoming and outgoing shots, distinguishing hits from misses. It never scans or reveals undiscovered enemy ship locations. The scan state and contact count update from server state. Motion stops for players who enable Reduced Motion.
 - **Battle event timestamps:** the server records the time, attacking team, internal square, result (HIT/MISS/SUNK), and sunken ship name if applicable. The player and Game Master logs display time in the viewer's local time zone as `HH:MM:SS`, with the normal chess-style A-J/10-1 coordinates.
 - **Retired features:** the intelligence feed and team chat were intentionally removed from both the interface and server event/state handlers. Neither feature is retained as a hidden stream.
-- All previous mechanics remain: automatically generated five-ship fleets, islands, vote-majority attacks, team-wide square locks, ship silhouettes, sunk hull highlighting, pause/resume, protected Game Master management, and victory/defeat effects.
+- All previous mechanics remain: automatically generated five-ship fleets, vote-majority attacks, team-wide square locks, ship silhouettes, sunk hull highlighting, pause/resume, protected Game Master management, and victory/defeat effects.
 - Use the isolated GitHub Actions test workflow for the automated Chromium browser smoke test and Socket.IO multiplayer integration suite. Those are separate from visual testing of the Render deployment.
 
 The design deliberately uses CSS/SVG-style elements rather than external art services or trackers. No secrets are included in the repository.
@@ -84,7 +84,7 @@ Game Masters can run independent matches on the same Node/Socket.IO deployment.
 1. Open `/host.html`, enter the server's `HOST_KEY`, and click **Create Game Room**. The server generates a unique six-character room code (using non-ambiguous letters and digits).
 2. Click **Copy Player Link** to share a pre-filled `https://your-render-url/?room=ABCDEF` invitation, or give players the code to enter at `/`. Players enter their names and join the correct room before the match starts.
 3. The Game Master starts, pauses, resumes, resets, and administers **only that room**. Multiple hosts with the key can use **Open Existing Room** with a room code to reconnect to its Game Master console.
-4. Each room has isolated Blue/Red rosters, generated fleets, islands, shots, locks, vote majorities, phases, turn state, battle history and sound-result events. Player names may repeat across different rooms. Game Master grids are still hidden by default.
+4. Each room has isolated Blue/Red rosters, generated fleets, shots, locks, vote majorities, phases, turn state, battle history and sound-result events. Player names may repeat across different rooms. Game Master grids are still hidden by default.
 5. Player reconnect tokens resolve to their original room automatically. A socket cannot join two rooms or use a player token in another room. Authenticated Game Masters cannot play/vote; actions are scoped server-side.
 
 **Deployment limitation:** Rooms live in Node.js memory, so a Render restart/redeploy clears all active rooms. The implementation expects **one running Node instance**: for multiple Render instances, add an external shared state store and Socket.IO adapter before scaling horizontally. There is no permanent room storage or cross-instance synchronization yet. Avoid deploying while matches are in progress. Room codes are invitation identifiers, not passwords; only the private `HOST_KEY` grants Game Master access.
@@ -102,3 +102,16 @@ A game room is automatically deleted **60 minutes after the last connected playe
 - Rooms are still stored only in one Node process's memory: a Render restart clears them immediately, regardless of the idle timeout.
 
 The isolated test `tests/room-cleanup.js` runs a second temporary local server with a shortened timeout and verifies expiration, complete token invalidation, reconnect cancellation, and independence from other occupied rooms. It is part of the GitHub Actions multiplayer workflow.
+
+## Peek — exactly once per player per entire game
+
+**Peek is a single-use ability per player, per match.** It does not refresh when either team fires, or when turns alternate.
+
+1. Once battle starts, select **PEEK** on the enemy grid, then click any square — including during the opposing team's turn or while the match is paused.
+2. The server checks the enemy fleet and returns a private **HIT** or **MISS** result only to the requesting player's socket; the player also sees the result on their own grid and after reconnecting.
+3. The Peek is consumed for the remainder of that match. Other players on the same team **do not** see the hit/miss, even if they peek at the same square. The player chooses whether to share their private intelligence verbally.
+4. The defending team's players can see a distinct **◉** marker on the square the opponent peeked at, but **never** receive the result of that peek. This indicator remains visible throughout the match.
+5. The defender's own grid also displays **live opponent vote counts** on targeted squares while the opponent is voting, without disclosing individual voter identities. Vote counters clear naturally when the attack resolves.
+6. Game Master authorization, room isolation, vote-majority mechanics, team-wide locks, ship visibility, and the 60-minute empty-room cleanup remain intact.
+
+The match's **Reset** / **Start** clears all players' used Peek allowances and private results for the new game. An in-progress game reconnect does **not** restore an already-used Peek.
