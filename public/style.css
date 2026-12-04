@@ -391,3 +391,18 @@ body.command-ui .radar .radar-sweep::after{
 .gm-team-grids .board .cell{position:relative}
 .gm-team-grids .board .cell.gm-peeked-square{box-shadow:inset 0 0 0 2px #c46bea}
 .gm-team-grids .board .cell .gm-peek-indicator{position:absolute;left:1px;bottom:1px;z-index:6;font:900 15px/1 monospace;color:#f1a4ff;text-shadow:0 0 5px #341046;pointer-events:none}
+
+/* Private Peek: compact red hit / yellow miss, matching confirmed shot colors.
+   The defender's purple detection-only indicator remains unchanged. */
+.command-ui #enemy.board .cell .my-peek-indicator{
+ position:absolute;left:2px;bottom:2px;
+ display:block;width:9px;height:9px;min-width:9px;min-height:9px;
+ padding:0;border-radius:1px;z-index:7;pointer-events:none;
+ font-size:0;line-height:0;
+}
+.command-ui #enemy.board .cell .my-peek-indicator.peek-hit{
+ background:#d32f45;border:1px solid #ff7382;box-shadow:0 0 3px #d32f45;
+}
+.command-ui #enemy.board .cell .my-peek-indicator.peek-miss{
+ background:#e4c56b;border:1px solid #f5df99;box-shadow:0 0 3px #e4c56b;
+}
