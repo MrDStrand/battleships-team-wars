@@ -30,7 +30,8 @@ function usePrivatePeek(cell){
   if(err||!res?.ok){$('peek-result').textContent=res?.error||'Peek unavailable';return}
   peekMode=false;$('peek-mode').setAttribute('aria-pressed','false');
   $('peek-result').textContent='PRIVATE INTEL · '+loc+' · '+(res.hit?'HIT — ENEMY SHIP PRESENT':'MISS — OPEN WATER')+'. Only you can see this result.';
-  if(state?.me)render(state);
+  $('peek-mode').disabled=true;
+  // Do not re-render stale state here; the server's next state carries the saved private result.
  });
 }
 function toggleTargetLock(cell){
