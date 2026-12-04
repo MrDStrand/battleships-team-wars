@@ -110,9 +110,9 @@ async function run(){
  phase='fleet generation';
  await ok(host,'host:start',null);
  await wait(()=>host.state?.phase==='battle','automatic fleet start');
- assert(['Blue','Red'].every(t=>host.state.admin[t].islands.length>0),'Missing team islands');pass('Islands generated');
+ assert(['Blue','Red'].every(t=>!('islands' in host.state.admin[t])),'Islands still present in game state');pass('No island obstacles on either team grid');
  for(const team of ['Blue','Red']){
-   const a=host.state.admin[team],occupied=new Set(),islands=new Set(a.islands);
+   const a=host.state.admin[team],occupied=new Set();
    assert(a.ships.length===5,team+' did not receive 5 ships');
    for(const ship of a.ships){
      assert(ship.cells.length===ship.length,team+' ship length invalid: '+ship.name);
@@ -121,7 +121,7 @@ async function run(){
      for(const c of ship.cells){
        const [y,x]=c.split(',').map(Number);
        assert(y>=0&&y<10&&x>=0&&x<10,team+' out-of-bounds ship cell');
-       assert(!islands.has(c)&&!occupied.has(c),team+' ship overlaps land or another ship');
+       assert(!occupied.has(c),team+' ship overlaps another ship');
        occupied.add(c);
      }
    }
@@ -138,6 +138,24 @@ async function run(){
  assert(!blue[0].state.admin&&!red[0].state.admin,'Player received GM-only data');
  assert(!('intelligence' in host.state),'Retired intelligence leaked into GM state');
  pass('GM-only ship secrecy and removed intelligence');
+ phase='one peek per game';
+ assert(blue[0].state.board.peekRemaining===1&&red[0].state.board.peekRemaining===1,'Each player must start with one peek');
+ assert(!(await ack(host,'player:peek','0,0')).ok,'GM was allowed to peek');
+ assert(!(await ack(blue[0],'player:peek','99,99')).ok,'Out-of-range peek accepted');
+ const secretSquare=host.state.admin.Red.ships[0].cells[0];
+ const peek=await ok(blue[0],'player:peek',secretSquare);
+ assert(peek.hit===true,'Private peek returned wrong hit result');
+ await wait(()=>blue[0].state.board.peekRemaining===0&&blue[0].state.board.privatePeeks.length===1,'Private peek returned to original player');
+ assert(blue[0].state.board.privatePeeks[0].hit===true,'Personal peek result not retained on reconnect state');
+ assert(blue[1].state.board.privatePeeks.length===0,'Private peek result leaked to teammate');
+ await wait(()=>red[0].state.board.opponentPeeks.some(p=>p.cell===secretSquare),'Enemy grid does not show peek marker');
+ assert(!red[0].state.board.opponentPeeks.some(p=>'hit' in p),'Peek result leaked to opponent');
+ assert(!(await ack(blue[0],'player:peek','1,1')).ok,'A second peek in the same game was permitted');
+ assert(blue[1].state.board.peekRemaining===1,'A teammate incorrectly lost their own peek');
+ const teammatePeek=await ok(blue[1],'player:peek','0,0');
+ assert(typeof teammatePeek.hit==='boolean','Teammate peek did not report hit/miss');
+ assert(blue[0].state.board.privatePeeks.length===1,'Teammate peek result leaked to first player');
+ pass('Once-per-game private peeks; only opposing team sees selected square, never its result');
  phase='battle';
  await ok(host,'host:pause',null);await wait(()=>host.state?.phase==='paused','pause');
  assert(!(await ack(blue[0],'vote','0,0')).ok,'Vote accepted while paused');
@@ -183,6 +201,7 @@ async function run(){
  await wait(()=>blue[0].state?.turn==='Blue'&&blue[0].state?.phase==='battle','Blue turn');
  let miss=option('Blue',c=>!redCells.has(c));assert(miss,'No legal Blue miss target');await fire(blue,'Blue',miss);
  await wait(()=>blue[0].state.board.attacks.includes(miss),'Blue miss state');assert(secondHost.state.admin.Blue.shots.length===1,'Room A attack modified Room B shots');assert(secondHost.state.events.length===1,'Room A battle log leaked to Room B');assert(!blue[0].state.board.hitCells.includes(miss),'Miss reported as hit');await wait(()=>red[0].state.board.latestIncoming===miss,'Red latest incoming miss');pass('Miss recorded and latest incoming marker',miss);
+ assert(!(await ack(blue[0],'player:peek','2,2')).ok,'Peek refreshed after an attack turn');pass('Peek does not refresh after Blue/Red attack cycles');
  await ok(secondHost,'host:reset',null);assert(host.state.phase==='battle','Resetting Room B interrupted Room A');pass('Reset in one room cannot change the other active game');
  await wait(()=>red[0].state?.turn==='Red'&&red[0].state?.phase==='battle','Red turn');
  let hit=option('Red',c=>blueCells.has(c));assert(hit,'No legal Red hit target');await fire(red,'Red',hit);
