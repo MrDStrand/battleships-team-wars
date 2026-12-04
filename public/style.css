@@ -386,3 +386,8 @@ body.command-ui .radar .radar-sweep::after{
 .command-ui #enemy .cell .my-peek-indicator.peek-miss{color:#d5c6e8}
 .command-ui #enemy .cell.peek-target:not(.island){cursor:crosshair!important;outline:1px solid #54f4cc;outline-offset:-1px}
 .command-ui #enemy .cell.peek-target:hover{background:#176a65!important}
+
+/* Game Master grids indicate that the enemy used a Peek here (never the private result). */
+.gm-team-grids .board .cell{position:relative}
+.gm-team-grids .board .cell.gm-peeked-square{box-shadow:inset 0 0 0 2px #c46bea}
+.gm-team-grids .board .cell .gm-peek-indicator{position:absolute;left:1px;bottom:1px;z-index:6;font:900 15px/1 monospace;color:#f1a4ff;text-shadow:0 0 5px #341046;pointer-events:none}
