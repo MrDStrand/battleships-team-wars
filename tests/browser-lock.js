@@ -118,6 +118,25 @@ async function main(){
   assert.equal(await blue1.locator('#instruction').count(),0,'Yellow grid-shifting instruction must be gone');
   assert.equal(await blue1.locator('#enemy .cell').count(),100,'Enemy board still has 100 cells');
   console.log('PASS Chromium: chess coordinates and YOUR TURN / ENEMY TURN banners');
+  assert.equal(await blue1.locator('#peek-mode').isVisible(),true,'Peek control missing');
+  assert.equal(await blue1.locator('#peek-left').innerText(),'1 LEFT','Player should receive one peek for the entire game');
+  assert.equal(await blue1.locator('#own .cell.island,#enemy .cell.island').count(),0,'Island cells must be removed');
+  await red1.locator('#peek-mode').click();
+  await red1.locator('#enemy button.cell[data-cell="0,1"]').click();
+  await red1.locator('#peek-result').getByText(/PRIVATE INTEL/).waitFor({timeout:8000}).catch(async()=>{
+    assert.match(await red1.locator('#peek-result').innerText(),/PRIVATE INTEL/);
+  });
+  assert.match(await red1.locator('#peek-result').innerText(),/HIT|MISS/,'Peek result not shown privately');
+  await red1.locator('#peek-left').getByText('USED').waitFor({timeout:8000}).catch(async()=>{
+    assert.equal(await red1.locator('#peek-left').innerText(),'USED');
+  });
+  assert.equal(await red1.locator('#peek-mode').isDisabled(),true,'Second peek must be unavailable');
+  assert.equal(await red2.locator('#peek-history').innerText(),'','Private peek result leaked to teammate');
+  await blue1.locator('#own button.cell[data-cell="0,1"].opponent-peeked').waitFor({timeout:8000});
+  assert.equal(await blue1.locator('#own button.cell[data-cell="0,1"] .enemy-peek-indicator').count(),1,'Opposing peek square not highlighted');
+  assert.equal(await blue1.locator('#peek-history').innerText(),'','Opposing peek result leaked');
+  console.log('PASS Chromium: private once-per-game Peek with opponent-location-only marker');
+
   await red1.locator('#lock-mode').click();
   assert.equal(await red1.locator('#lock-mode').getAttribute('aria-checked'),'true');
   assert.equal(await red1.locator('#lock-mode').getAttribute('role'),'switch');
@@ -134,6 +153,8 @@ async function main(){
   // In vote mode, left-click still votes normally, including after switching modes off.
   await blue1.locator('#enemy button.cell[data-cell="0,0"]').click();
   await blue1.locator('#enemy button.cell[data-cell="0,0"].voted').waitFor({timeout:8000});
+  await red1.locator('#own button.cell[data-cell="0,0"] .enemy-vote-count').waitFor({timeout:8000});
+  assert.match(await red1.locator('#enemy-activity').innerText(),/1 LIVE VOTE/,'Opponent vote telemetry missing');
   await blue2.locator('#enemy button.cell[data-cell="0,0"]').click();
   await blue1.locator('#enemy button.cell[data-cell="0,0"].hit, #enemy button.cell[data-cell="0,0"].miss').first().waitFor({timeout:8000});
   console.log('PASS Chromium: ordinary clicks still cast attack votes and resolve a majority');
@@ -148,7 +169,6 @@ async function main(){
   await red2.locator('#lock-mode').click();
   const targetCells=hostState.admin.Red.ships.flatMap(ship=>ship.cells);
   const ownShipCells=new Set(hostState.admin.Blue.ships.flatMap(ship=>ship.cells));
-  const enemyIslands=new Set(hostState.admin.Blue.islands);
   const allCells=Array.from({length:100},(_,i)=>Math.floor(i/10)+','+(i%10));
   async function votePair(a,b,team,cell){
    const locator='#enemy button.cell[data-cell="'+cell+'"]';
@@ -167,7 +187,7 @@ async function main(){
    if(hostState.phase==='finished')break;
    if(!hostState.admin.Blue.shots.includes(cell)){
     if(hostState.turn==='Red'){
-     const miss=allCells.find(c=>!ownShipCells.has(c)&&!enemyIslands.has(c)&&!hostState.admin.Red.shots.includes(c));
+     const miss=allCells.find(c=>!ownShipCells.has(c)&&!hostState.admin.Red.shots.includes(c));
      assert(miss,'No safe Red miss remaining');
      await votePair(red1,red2,'Red',miss);
     }
