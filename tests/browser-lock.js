@@ -123,8 +123,8 @@ async function main(){
   assert.equal(await blue1.locator('#own .cell.island,#enemy .cell.island').count(),0,'Island cells must be removed');
   await red1.locator('#peek-mode').click();
   await red1.locator('#enemy button.cell[data-cell="0,1"]').click();
-  await red1.waitForFunction(()=>document.getElementById('peek-result').textContent.includes('PRIVATE INTEL'));
-  assert.match(await red1.locator('#peek-result').innerText(),/HIT|MISS/,'Peek result not shown privately');
+  await red1.waitForFunction(()=>document.getElementById('peek-result').textContent.includes('SHARED INTEL'));
+  assert.match(await red1.locator('#peek-result').innerText(),/HIT|MISS/,'Peek result not shown to requester');
   await red1.waitForFunction(()=>document.getElementById('peek-left').textContent==='USED');
   assert.equal(await red1.locator('#peek-mode').isDisabled(),true,'Second peek must be unavailable');
   const privateMarker=red1.locator('#enemy button.cell[data-cell="0,1"] .my-peek-indicator');
@@ -135,11 +135,12 @@ async function main(){
   assert.equal(await privateMarker.evaluate(el=>Math.round(el.getBoundingClientRect().width)),9,'Private peek indicator should be a compact 9px square');
   assert.equal(await privateMarker.evaluate(el=>getComputedStyle(el).backgroundColor),peekWasHit?'rgb(211, 47, 69)':'rgb(228, 197, 107)','Private peek color should match red hit / yellow miss');
 
-  assert.equal(await red2.locator('#peek-history').innerText(),'','Private peek result leaked to teammate');
-  await blue1.locator('#own button.cell[data-cell="0,1"].opponent-peeked').waitFor({timeout:8000});
-  assert.equal(await blue1.locator('#own button.cell[data-cell="0,1"] .enemy-peek-indicator').count(),1,'Opposing peek square not highlighted');
-  assert.equal(await blue1.locator('#peek-history').innerText(),'','Opposing peek result leaked');
-  console.log('PASS Chromium: private once-per-game Peek with opponent-location-only marker');
+  await red2.locator('#enemy button.cell[data-cell="0,1"] .my-peek-indicator').waitFor({timeout:8000});
+  assert.equal(await red2.locator('#enemy button.cell[data-cell="0,1"] .my-peek-indicator').evaluate(el=>el.classList.contains('peek-hit')),peekWasHit,'Teammates do not see shared Peek outcome');
+  await blue1.locator('#own button.cell[data-cell="0,1"] .my-peek-indicator').waitFor({timeout:8000});
+  assert.equal(await blue1.locator('#own button.cell[data-cell="0,1"] .my-peek-indicator').evaluate(el=>el.classList.contains('peek-hit')),peekWasHit,'Opposing team does not see shared Peek outcome');
+  assert.match(await red2.locator('#peek-history').innerText(),/BrowserRed1/,'Shared Peek should identify the peeking player');
+  console.log('PASS Chromium: once-per-game Peek result visible to both teams');
 
   await red1.locator('#lock-mode').click();
   assert.equal(await red1.locator('#lock-mode').getAttribute('aria-checked'),'true');
@@ -157,8 +158,11 @@ async function main(){
   // In vote mode, left-click still votes normally, including after switching modes off.
   await blue1.locator('#enemy button.cell[data-cell="0,0"]').click();
   await blue1.locator('#enemy button.cell[data-cell="0,0"].voted').waitFor({timeout:8000});
-  await red1.locator('#own button.cell[data-cell="0,0"] .enemy-vote-count').waitFor({timeout:8000});
-  assert.match(await red1.locator('#enemy-activity').innerText(),/1 LIVE VOTE/,'Opponent vote telemetry missing');
+  await red1.locator('#own button.cell[data-cell="0,0"] .vote-name-tags').waitFor({timeout:8000});
+  assert.match(await red1.locator('#own button.cell[data-cell="0,0"] .vote-name-tags').innerText(),/BrowserBlue1/,'Opposing voter name not visible on grid');
+  assert.match(await red1.locator('#opponent-vote-roster').innerText(),/BrowserBlue1/,'Opponent voter name not visible in list');
+  assert.match(await blue2.locator('#vote-roster').innerText(),/BrowserBlue1/,'Own team voter name not visible');
+  assert.match(await red1.locator('#enemy-activity').innerText(),/1 NAMED VOTE/,'Opponent vote telemetry missing');
   await blue2.locator('#enemy button.cell[data-cell="0,0"]').click();
   await blue1.locator('#enemy button.cell[data-cell="0,0"].hit, #enemy button.cell[data-cell="0,0"].miss').first().waitFor({timeout:8000});
   console.log('PASS Chromium: ordinary clicks still cast attack votes and resolve a majority');
@@ -200,6 +204,13 @@ async function main(){
   }
   assert.equal(hostState.phase,'finished','Browser-driven game should reach victory');
   assert.equal(hostState.winner,'Blue','Expected Blue to win browser match');
+  await red1.locator('#enemy .revealed-survivor').first().waitFor({timeout:8000});
+  const revealed=await red1.locator('#enemy .cell.revealed-survivor, #enemy .cell.sunk-ship').count();
+  assert(revealed>=17,'Finished game should show all 17 enemy ship segments');
+  assert.equal(await red1.locator('#enemy .revealed-survivor').count()>0,true,'Remaining unsunk enemy ships not highlighted');
+  assert.equal(await blue1.locator('#enemy .sunk-ship').count()>=17,true,'Winning side should see all defeated fleet segments');
+  console.log('PASS Chromium: endgame reveals all missed enemy ships');
+
   await blue1.locator('#endgame.victory').waitFor({state:'visible',timeout:10000});
   await red1.locator('#endgame.defeat').waitFor({state:'visible',timeout:10000});
   assert.match(await blue1.locator('#endgame-title').innerText(),/YOU WIN/);
