@@ -112,3 +112,7 @@ The isolated test `tests/room-cleanup.js` runs a second temporary local server w
 **When a match finishes**, the server sends the complete enemy fleet placements to every player. The enemy grid reveals all five ships, including untouched ship segments and ships that remained afloat. Prior to the finished state, only already-sunk enemy hulls are revealed; unrevealed ship locations stay protected.
 
 The Game Master still cannot participate as a player. Room isolation, team target locks, automatic fleets, radar/battle audio, and 60-minute empty-room expiration are preserved.
+
+## Damaged versus sunk ship markings
+
+A ship that is **still afloat** shows an **✕** on each segment struck by a confirmed attack. When its **last remaining segment** is hit, the full destroyed ship switches from X marks to a single connected bow-to-stern silhouette: horizontal **◀━▶** (with repeated **━** for longer ships) or vertical **▲┃▼** (with repeated **┃**). Destroyed hulls retain a strong red damaged background. This applies to the defender's own grid, the attacking team's grid once the ship is sunk, and the authenticated Game Master grids. After the game, surviving enemy ships are revealed; already-hit segments of surviving ships still show X marks. The change is visual only, preserving server-side hit and sink determination.
