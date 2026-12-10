@@ -211,7 +211,13 @@ async function run(){
  await wait(()=>red[0].state?.turn==='Red'&&red[0].state?.phase==='battle','Red turn');
  let hit=option('Red',c=>blueCells.has(c));assert(hit,'No legal Red hit target');await fire(red,'Red',hit);
  await wait(()=>blue[0].state?.board?.incoming?.includes(hit),'own fleet hit');
- assert(blue[0].state.board.ships.some(x=>x.hits.includes(hit)),'Own-ship hit not visible in player state');assert(blue[0].state.board.latestIncoming===hit,'Latest attack marker missing on own-hit square');pass('Own-ship hit and latest marker recorded',hit);
+ assert(blue[0].state.board.ships.some(x=>x.hits.includes(hit)),'Own-ship hit not visible in player state');
+ assert(!red[0].state.board.sunkEnemyShips.some(ship=>ship.cells.includes(hit)),'Attacker learned ship length from an incomplete hit');
+ assert(red[0].state.board.hitCells.includes(hit),'Attacker must see an X position for a confirmed hit');
+ assert(red[0].state.board.revealedEnemyShips.length===0,'Attacker received full enemy fleet while battle is active');
+ assert(!('enemyShips' in red[0].state.board),'Attacker received hidden ship placements');
+ pass('Partial hit reveals coordinate only, never unsunk ship size or direction');
+assert(blue[0].state.board.latestIncoming===hit,'Latest attack marker missing on own-hit square');pass('Own-ship hit and latest marker recorded',hit);
  blue[1].sock.disconnect();await wait(()=>blue[0].state?.board?.needed===1,'Blue majority after disconnect');
  let solo=option('Blue',c=>redCells.has(c));assert(solo,'No legal solo attack');await ok(blue[0],'vote',solo);attacks++;await wait(()=>host.state.admin.Blue.shots.includes(solo),'solo-majority shot');pass('Disconnected teammate no longer blocks majority');
  let reconnect=await connect('Returning Blue');reconnect.token=blue[1].token;
