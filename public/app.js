@@ -102,11 +102,21 @@ function board(el,ships,shots,hits,sunk,selectable,vote,votes={},size=10,latestI
   if(occupied.has(cell)){b.classList.add('ship','ship-hull');const ownShip=ownShipByCell.get(cell);b.textContent=shipSegment(ownShip.cells,cell);b.title=ownShip.name+' at '+label(r,c)}
   if(shotSet.has(cell)){const hit=hitSet.has(cell);if(hit&&el.id==='own')b.classList.remove('ship');b.classList.add(hit?(el.id==='own'?'own-hit':'hit'):'miss');b.title=(hit?'Hit':'Miss')+' at '+label(r,c);b.textContent=hit?'✕':'•'}
   if(sunkSet.has(cell))b.classList.add('sunk');
+  // A completely destroyed friendly ship should retain its full bow/hull/stern
+  // silhouette, rather than dissolving into unrelated red X marks.
+  const friendlyShip=el.id==='own'?ownShipByCell.get(cell):null;
+  if(friendlyShip&&friendlyShip.cells.every(part=>shotSet.has(part))){
+   b.classList.add('friendly-sunk-hull','ship-hull');
+   b.textContent=shipSegment(friendlyShip.cells,cell);
+   b.title=friendlyShip.name+' SUNK at '+label(r,c);
+   b.setAttribute('aria-label',friendlyShip.name+' sunk, '+label(r,c));
+  }
   if(ship){
    const segments=new Set(ship.cells);
    b.classList.add(ship.remaining?'revealed-survivor':'sunk-ship','ship-hull');
-   b.textContent=shotSet.has(cell)?'✕':shipSegment(ship.cells,cell);
+   b.textContent=shipSegment(ship.cells,cell);
    b.title=ship.name+(ship.remaining?' REVEALED AFTER GAME':' SUNK')+' at '+label(r,c);
+   if(!ship.remaining)b.classList.add('destroyed-hull');
    if(segments.has(coord(r,c-1)))b.classList.add('sunk-join-left');
    if(segments.has(coord(r,c+1)))b.classList.add('sunk-join-right');
    if(segments.has(coord(r-1,c)))b.classList.add('sunk-join-top');
