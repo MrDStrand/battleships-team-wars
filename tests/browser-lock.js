@@ -162,7 +162,7 @@ async function main(){
   assert.match(await red1.locator('#own button.cell[data-cell="0,0"] .vote-name-tags').innerText(),/BrowserBlue1/,'Opposing voter name not visible on grid');
   assert.match(await red1.locator('#opponent-vote-roster').innerText(),/BrowserBlue1/,'Opponent voter name not visible in list');
   assert.match(await blue2.locator('#vote-roster').innerText(),/BrowserBlue1/,'Own team voter name not visible');
-  assert.match(await red1.locator('#enemy-activity').innerText(),/1 NAMED VOTE/,'Opponent vote telemetry missing');
+  assert.match(await red1.locator('#enemy-activity').innerText(),/BrowserBlue1/,'Opponent vote telemetry missing');
   await blue2.locator('#enemy button.cell[data-cell="0,0"]').click();
   await blue1.locator('#enemy button.cell[data-cell="0,0"].hit, #enemy button.cell[data-cell="0,0"].miss').first().waitFor({timeout:8000});
   console.log('PASS Chromium: ordinary clicks still cast attack votes and resolve a majority');
