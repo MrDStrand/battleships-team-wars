@@ -340,10 +340,12 @@ function render(s){
  $('peek-history').textContent=(b.teamPeeks||[]).map(p=>p.by+': '+label(...p.cell.split(',').map(Number))+' '+(p.hit?'HIT':'MISS')).join(' · ');
  showVoteRoster('vote-roster',b.voteNames,'Your team votes');
  showVoteRoster('opponent-vote-roster',b.opponentVoteNames,'Opponent votes');
- const opponentVoteCount=Object.values(b.opponentVoteNames||{}).reduce((a,n)=>a+n.length,0);
- $('enemy-activity').textContent='OPPONENT TARGETING · '+opponentVoteCount+' NAMED VOTE(S) · '+(b.opponentPeeks||[]).length+' PEEK(S) REVEALED';
-  const voteCount=Object.values(b.voteNames||{}).reduce((a,n)=>a+n.length,0);
- $('votestatus').textContent=attackEnabled?'VOTING · '+voteCount+' CAST · '+b.needed+' TO FIRE'+(b.myVote?' · YOUR TARGET '+label(...b.myVote.split(',').map(Number)):''):'TARGETING STANDBY · LOCK MODE AVAILABLE';
+
+ const opposingVoters=Object.values(b.opponentVoteNames||{}).flat();
+ const opponentPeekReports=(b.opponentPeeks||[]).map(p=>p.by+' '+label(...p.cell.split(',').map(Number))+' '+(p.hit?'HIT':'MISS'));
+ $('enemy-activity').textContent='OPPONENT TARGETING · '+(opposingVoters.length?opposingVoters.join(', '):'NO LIVE VOTES')+(opponentPeekReports.length?' · PEEKS: '+opponentPeekReports.join('; '):'');
+ 
+ $('votestatus').textContent=attackEnabled?'VOTING · '+(Object.values(b.voteNames||{}).flat().join(', ')||'AWAITING VOTERS')+(b.myVote?' · YOUR TARGET '+label(...b.myVote.split(',').map(Number)):''):'TARGETING STANDBY · LOCK MODE AVAILABLE';
  const yourFloat=s.teams[team].placedCount-s.teams[team].sunk;
  const enemyFloat=s.teams[opp].placedCount-s.teams[opp].sunk;
  const status=$('teams');status.replaceChildren();
