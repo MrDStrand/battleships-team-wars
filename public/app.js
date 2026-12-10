@@ -29,7 +29,7 @@ function usePrivatePeek(cell){
  socket.timeout(7000).emit('player:peek',cell,(err,res)=>{
   if(err||!res?.ok){$('peek-result').textContent=res?.error||'Peek unavailable';return}
   peekMode=false;$('peek-mode').setAttribute('aria-pressed','false');
-  $('peek-result').textContent='PRIVATE INTEL · '+loc+' · '+(res.hit?'HIT — ENEMY SHIP PRESENT':'MISS — OPEN WATER')+'. Only you can see this result.';
+  $('peek-result').textContent='SHARED INTEL · '+loc+' · '+(res.hit?'HIT — ENEMY SHIP PRESENT':'MISS — OPEN WATER')+'. All players can see this result.';
   $('peek-mode').disabled=true;
   // Do not re-render stale state here; the server's next state carries the saved private result.
  });
@@ -104,12 +104,14 @@ function board(el,ships,shots,hits,sunk,selectable,vote,votes={},size=10,latestI
   if(sunkSet.has(cell))b.classList.add('sunk');
   if(ship){
    const segments=new Set(ship.cells);
-   b.classList.add('sunk-ship','ship-hull');b.textContent=shipSegment(ship.cells,cell);b.title=ship.name+' SUNK at '+label(r,c);
+   b.classList.add(ship.remaining?'revealed-survivor':'sunk-ship','ship-hull');
+   b.textContent=shotSet.has(cell)?'✕':shipSegment(ship.cells,cell);
+   b.title=ship.name+(ship.remaining?' REVEALED AFTER GAME':' SUNK')+' at '+label(r,c);
    if(segments.has(coord(r,c-1)))b.classList.add('sunk-join-left');
    if(segments.has(coord(r,c+1)))b.classList.add('sunk-join-right');
    if(segments.has(coord(r-1,c)))b.classList.add('sunk-join-top');
    if(segments.has(coord(r+1,c)))b.classList.add('sunk-join-bottom');
-   b.setAttribute('aria-label',ship.name+' sunk, '+label(r,c));
+   b.setAttribute('aria-label',ship.name+(ship.remaining?' remaining ship revealed, ':' sunk, ')+label(r,c));
   }
   if(isLocked){b.classList.add('locked-square');b.textContent='🔒';b.title='Locked by your team. Switch to Lock mode and click to unlock';b.setAttribute('aria-label',label(r,c)+' locked. Use Lock mode and click to unlock')}
   if(cell===latestIncoming){b.classList.add('latest-incoming');b.title='LATEST ENEMY ATTACK at '+label(r,c)+(hitSet.has(cell)?' — HIT':' — MISS');b.setAttribute('aria-label',b.title);const marker=document.createElement('span');marker.className='latest-attack-symbol';marker.textContent='⌖';marker.setAttribute('aria-hidden','true');b.append(marker)}
@@ -120,25 +122,27 @@ function board(el,ships,shots,hits,sunk,selectable,vote,votes={},size=10,latestI
   if(allowed.has(cell)&&!lockMode)b.classList.add('selectable');
   if(canLock&&lockMode)b.classList.add('lock-target');
   if(vote===cell)b.classList.add('voted');
-  if(votes[cell]){const count=document.createElement('span');count.className='count';count.textContent=String(votes[cell]);count.title=votes[cell]+' teammate vote(s)';b.append(count)}
-  if(activity.opponentVotes?.[cell]){
-   b.classList.add('enemy-vote-activity');
-   const count=document.createElement('span');count.className='enemy-vote-count';
-   count.textContent='◎'+activity.opponentVotes[cell];
-   count.title=activity.opponentVotes[cell]+' opponent vote(s) targeting '+label(r,c);
-   b.append(count);
+  const myVoters=activity.voteNames?.[cell]||[];
+  const enemyVoters=activity.opponentVoteNames?.[cell]||[];
+  if(myVoters.length||enemyVoters.length){
+   b.classList.add(enemyVoters.length?'enemy-vote-activity':'named-vote-activity');
+   const names=document.createElement('span');
+   names.className='vote-name-tags '+(enemyVoters.length?'enemy-name-tags':'friendly-name-tags');
+   const voters=enemyVoters.length?enemyVoters:myVoters;
+   names.textContent=voters.join(', ');
+   names.title=(enemyVoters.length?'Opponent votes':'Your team votes')+': '+voters.join(', ');
+   b.title+=(enemyVoters.length?' · Opponent votes: ':' · Votes: ')+voters.join(', ');
+   b.append(names);
   }
-  if(activity.opponentPeeks?.some(p=>p.cell===cell)){
-   b.classList.add('opponent-peeked');
-   const marker=document.createElement('span');marker.className='enemy-peek-indicator';
-   marker.textContent='◉';marker.title='An opponent privately peeked here — result unknown';
-   b.append(marker);
-  }
-  if(activity.privatePeek?.cell===cell){
-   b.classList.add('my-private-peek');
-   const tag=document.createElement('span');tag.className='my-peek-indicator '+(activity.privatePeek.hit?'peek-hit':'peek-miss');
+  const peekReports=el.id==='own'?(activity.opponentPeeks||[]):(activity.teamPeeks||[]);
+  const report=peekReports.find(p=>p.cell===cell);
+  if(report){
+   b.classList.add('peek-revealed');
+   const tag=document.createElement('span');
+   tag.className='my-peek-indicator '+(report.hit?'peek-hit':'peek-miss');
    tag.textContent='';tag.setAttribute('aria-hidden','true');
-   tag.title='Your PRIVATE peek: '+(activity.privatePeek.hit?'HIT':'MISS');
+   tag.title='PEEK by '+report.by+': '+(report.hit?'HIT':'MISS')+' at '+label(r,c);
+   b.title=tag.title;
    b.append(tag);
   }
   if(activity.peekMode&&el.id==='enemy'&&!shotSet.has(cell))b.classList.add('peek-target');
@@ -295,6 +299,18 @@ function renderFleet(s){
  }
  if(!s.board.ships.length){const placeholder=document.createElement('div');placeholder.className='log-empty';placeholder.textContent='AWAITING FLEET DEPLOYMENT';el.append(placeholder)}
 }
+function showVoteRoster(id,byCell,prefix){
+ const el=$(id);el.replaceChildren();
+ const entries=Object.entries(byCell||{});
+ if(!entries.length){el.textContent=prefix+': none currently';return}
+ for(const [cell,names] of entries){
+  if(!names?.length)continue;
+  const item=document.createElement('span');item.className='vote-roster-item';
+  const [r,c]=cell.split(',').map(Number);
+  item.textContent=label(r,c)+' — '+names.join(', ');
+  el.append(item);
+ }
+}
 function render(s){
  const b=s.board,team=s.me.team,opp=team==='Blue'?'Red':'Blue';
  $('identity').textContent='CAPTAIN '+s.me.name.toUpperCase();updateTurn(s);updateEndgame(s);
@@ -309,22 +325,24 @@ function render(s){
  }));
  const incomingHits=b.ships.flatMap(ship=>ship.hits);
  const attackEnabled=s.phase==='battle'&&s.turn===team;
- board($('own'),b.ships,b.incoming,incomingHits,[],[],null,{},b.size,b.latestIncoming,[],[],false,{opponentVotes:b.opponentVotes||{},opponentPeeks:b.opponentPeeks||[]});
- board($('enemy'),[],b.attacks,b.hitCells,b.sunkEnemy,attackEnabled?b.options:[],attackEnabled?b.myVote:null,attackEnabled?b.votes:{},b.size,null,b.locked||[],b.sunkEnemyShips||[],s.phase==='battle'||s.phase==='paused',{privatePeek:b.privatePeeks?.[0],peekMode});
+ board($('own'),b.ships,b.incoming,incomingHits,[],[],null,{},b.size,b.latestIncoming,[],[],false,{opponentVoteNames:b.opponentVoteNames||{},opponentPeeks:b.opponentPeeks||[]});
+ board($('enemy'),[],b.attacks,b.hitCells,b.sunkEnemy,attackEnabled?b.options:[],attackEnabled?b.myVote:null,attackEnabled?b.votes:{},b.size,null,b.locked||[],s.phase==='finished'?(b.revealedEnemyShips||[]):(b.sunkEnemyShips||[]),s.phase==='battle'||s.phase==='paused',{teamPeeks:b.teamPeeks||[],voteNames:b.voteNames||{},peekMode});
  $('peek-left').textContent=b.peekRemaining?'1 LEFT':'USED';
  $('peek-mode').disabled=!b.peekRemaining||!(s.phase==='battle'||s.phase==='paused');
  $('peek-mode').setAttribute('aria-pressed',String(peekMode));
  const ownPeek=b.privatePeeks?.[0];
  if(ownPeek){
   const pos=label(...ownPeek.cell.split(',').map(Number));
-  $('peek-result').textContent='PRIVATE INTEL · '+pos+' · '+(ownPeek.hit?'HIT — ENEMY SHIP PRESENT':'MISS — OPEN WATER')+'. Only you can see this result.';
+  $('peek-result').textContent='SHARED INTEL · '+pos+' · '+(ownPeek.hit?'HIT — ENEMY SHIP PRESENT':'MISS — OPEN WATER')+'. Visible to everyone.';
  }else if(!peekMode){
-  $('peek-result').textContent='One private peek per game. Select PEEK and click any enemy square.';
+  $('peek-result').textContent='One Peek per player per game. Select PEEK and choose a square; all players see the result.';
  }
- $('peek-history').textContent=ownPeek?'YOUR PRIVATE PEEK: '+label(...ownPeek.cell.split(',').map(Number))+' · '+(ownPeek.hit?'HIT':'MISS'):'';
- const opponentVoteCount=Object.values(b.opponentVotes||{}).reduce((a,n)=>a+n,0);
- $('enemy-activity').textContent='OPPONENT TARGETING · '+opponentVoteCount+' LIVE VOTE(S) · '+(b.opponentPeeks||[]).length+' PEEK(S) DETECTED';
-  const voteCount=Object.values(b.votes).reduce((a,n)=>a+n,0);
+ $('peek-history').textContent=(b.teamPeeks||[]).map(p=>p.by+': '+label(...p.cell.split(',').map(Number))+' '+(p.hit?'HIT':'MISS')).join(' · ');
+ showVoteRoster('vote-roster',b.voteNames,'Your team votes');
+ showVoteRoster('opponent-vote-roster',b.opponentVoteNames,'Opponent votes');
+ const opponentVoteCount=Object.values(b.opponentVoteNames||{}).reduce((a,n)=>a+n.length,0);
+ $('enemy-activity').textContent='OPPONENT TARGETING · '+opponentVoteCount+' NAMED VOTE(S) · '+(b.opponentPeeks||[]).length+' PEEK(S) REVEALED';
+  const voteCount=Object.values(b.voteNames||{}).reduce((a,n)=>a+n.length,0);
  $('votestatus').textContent=attackEnabled?'VOTING · '+voteCount+' CAST · '+b.needed+' TO FIRE'+(b.myVote?' · YOUR TARGET '+label(...b.myVote.split(',').map(Number)):''):'TARGETING STANDBY · LOCK MODE AVAILABLE';
  const yourFloat=s.teams[team].placedCount-s.teams[team].sunk;
  const enemyFloat=s.teams[opp].placedCount-s.teams[opp].sunk;
