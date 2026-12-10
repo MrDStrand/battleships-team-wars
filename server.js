@@ -57,7 +57,7 @@ const battleEvent=(team,cell,result,ship=null)=>{g.events.push({id:crypto.random
 const clear=()=>{clearTimeout(g.clock);g.clock=null;g.deadline=null};
 function timer(){clear();/* Unlimited voting: majority alone advances the attack. */}
 function fire(t,c){
- const a=g.teams[t],enemy=g.teams[other(t)];a.shots.push(c);a.locked=a.locked.filter(x=>x!==c);
+ const a=g.teams[t],enemy=g.teams[other(t)];a.shots.push(c);a.locked=a.locked.filter(x=>x!==c);a.votes={}; // A resolved attack has no pending voters.
  const targetShip=enemy.ships.find(ship=>ship.cells.includes(c));
  const sunk=targetShip&&targetShip.cells.every(x=>a.shots.includes(x));
  const result=sunk?'SUNK':targetShip?'HIT':'MISS';
