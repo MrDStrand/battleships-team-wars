@@ -49,6 +49,7 @@ const shuffled=a=>{for(let i=a.length-1;i>0;i--){let j=crypto.randomInt(i+1);[a[
 const buildFleet=t=>{const a=g.teams[t];for(let attempt=0;attempt<30;attempt++){a.ships=[];a.index=0;const backtrack=()=>{if(a.index===FLEET.length)return true;const [name,n]=FLEET[a.index];const candidates=shuffled(Array.from({length:SIZE*SIZE},(_,i)=>[Math.floor(i/SIZE)+','+(i%SIZE),'right']).concat(Array.from({length:SIZE*SIZE},(_,i)=>[Math.floor(i/SIZE)+','+(i%SIZE),'down'])));for(const [start,dir] of candidates){if(!valid(t,start,dir))continue;a.ships.push({name,length:n,cells:cells(start,dir,n)});a.index++;if(backtrack())return true;a.index--;a.ships.pop()}return false};if(backtrack())return true}a.ships=[];a.index=0;return false};
 const opts=t=>Array.from({length:SIZE*SIZE},(_,i)=>Math.floor(i/SIZE)+','+(i%SIZE)).filter(c=>!g.teams[t].shots.includes(c)&&!g.teams[t].locked.includes(c));
 const tally=t=>{let o={};for(let v of Object.values(g.teams[t].votes))o[v]=(o[v]||0)+1;return o};
+const voteNames=t=>{const out={};for(const [id,cell] of Object.entries(g.teams[t].votes)){const p=g.players.get(id);if(p){(out[cell]??=[]).push(p.name)}}return out};
 const reset=t=>{g.teams[t].votes={};g.teams[t].eligible=active(t).map(p=>p.id)};
 const syncEligible=t=>{const a=g.teams[t],online=new Set(active(t).map(p=>p.id));a.eligible=[...online];for(const id of Object.keys(a.votes))if(!online.has(id))delete a.votes[id];};
 const log=s=>{g.history.push(s);g.history=g.history.slice(-100)};
@@ -68,7 +69,7 @@ function fire(t,c){
 }
 function resolve(t){if(g.phase!=='battle'||g.turn!==t)return;let win=Object.entries(tally(t)).find(([k,v])=>v>=need(t));if(win)fire(t,win[0])}
 
- function view(p,host){let s={roomCode:code,phase:g.phase,turn:g.turn,winner:g.winner,deadline:g.deadline,history:g.history.slice(-12),events:g.events.slice(-50),teams:Object.fromEntries(T.map(t=>[t,{players:members(t).map(x=>({name:x.name,online:!!x.sid,...(host?{id:x.id}:{})})),placedCount:g.teams[t].ships.length,sunk:g.teams[t].ships.filter(x=>x.cells.every(c=>g.teams[other(t)].shots.includes(c))).length}]))};if(p){let t=p.team,a=g.teams[t],b=g.teams[other(t)];s.me={id:p.id,name:p.name,team:t};s.board={size:SIZE,ships:a.ships.map(x=>({...x,hits:x.cells.filter(c=>b.shots.includes(c))})),incoming:b.shots,latestIncoming:b.shots.at(-1)||null,opponentVotes:tally(other(t)),opponentPeeks:b.peeks.map(e=>({cell:e.cell})),attacks:a.shots,hitCells:a.shots.filter(c=>placed(other(t)).includes(c)),sunkEnemy:b.ships.filter(x=>x.cells.every(c=>a.shots.includes(c))).map(x=>x.cells),sunkEnemyShips:b.ships.filter(x=>x.cells.every(c=>a.shots.includes(c))).map(x=>({name:x.name,cells:x.cells})),locked:a.locked,options:g.phase==='battle'&&g.turn===t?opts(t):[],votes:tally(t),myVote:a.votes[p.id]||null,peekRemaining:p.peekUsed?0:1,privatePeeks:p.privatePeek?[p.privatePeek]:[],eligible:a.eligible.length,needed:need(t)}}if(host){s.host=true;s.admin=Object.fromEntries(T.map(t=>[t,{ships:g.teams[t].ships,peeks:g.teams[t].peeks.map(x=>({cell:x.cell})),latestIncoming:g.teams[other(t)].shots.at(-1)||null,locked:g.teams[t].locked,votes:tally(t),eligible:g.teams[t].eligible.length,shots:g.teams[t].shots}]))}return s}
+ function view(p,host){let s={roomCode:code,phase:g.phase,turn:g.turn,winner:g.winner,deadline:g.deadline,history:g.history.slice(-12),events:g.events.slice(-50),teams:Object.fromEntries(T.map(t=>[t,{players:members(t).map(x=>({name:x.name,online:!!x.sid,...(host?{id:x.id}:{})})),placedCount:g.teams[t].ships.length,sunk:g.teams[t].ships.filter(x=>x.cells.every(c=>g.teams[other(t)].shots.includes(c))).length}]))};if(p){let t=p.team,a=g.teams[t],b=g.teams[other(t)];s.me={id:p.id,name:p.name,team:t};s.board={size:SIZE,ships:a.ships.map(x=>({...x,hits:x.cells.filter(c=>b.shots.includes(c))})),incoming:b.shots,latestIncoming:b.shots.at(-1)||null,opponentVotes:tally(other(t)),opponentVoteNames:voteNames(other(t)),opponentPeeks:b.peeks.map(e=>({...e})),attacks:a.shots,hitCells:a.shots.filter(c=>placed(other(t)).includes(c)),sunkEnemy:b.ships.filter(x=>x.cells.every(c=>a.shots.includes(c))).map(x=>x.cells),sunkEnemyShips:b.ships.filter(x=>x.cells.every(c=>a.shots.includes(c))).map(x=>({name:x.name,cells:x.cells})),revealedEnemyShips:g.phase==='finished'?b.ships.map(x=>({name:x.name,cells:x.cells,remaining:!x.cells.every(c=>a.shots.includes(c))})):[],locked:a.locked,options:g.phase==='battle'&&g.turn===t?opts(t):[],votes:tally(t),voteNames:voteNames(t),myVote:a.votes[p.id]||null,peekRemaining:p.peekUsed?0:1,privatePeeks:p.privatePeek?[p.privatePeek]:[],teamPeeks:a.peeks.map(e=>({...e})),eligible:a.eligible.length,needed:need(t)}}if(host){s.host=true;s.admin=Object.fromEntries(T.map(t=>[t,{ships:g.teams[t].ships,peeks:g.teams[t].peeks.map(x=>({...x})),latestIncoming:g.teams[other(t)].shots.at(-1)||null,locked:g.teams[t].locked,votes:tally(t),eligible:g.teams[t].eligible.length,shots:g.teams[t].shots}]))}return s}
 
  function send(){
   for(const sock of io.sockets.sockets.values()){
@@ -176,9 +177,9 @@ io.on('connection',sock=>{
   const hit=enemy.ships.some(ship=>ship.cells.includes(cell));
   p.peekUsed=true;
   p.privatePeek={cell,hit};
-  g.teams[p.team].peeks.push({cell});
+  g.teams[p.team].peeks.push({cell,hit,by:p.name});
   g.teams[p.team].peeks=g.teams[p.team].peeks.slice(-100);
-  // Only the calling socket gets hit/miss. All other clients see position only.
+  // The result is public within this room, including the defending team and GM.
   ack?.({ok:true,cell,hit});
   room.send();
  });
