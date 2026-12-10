@@ -200,6 +200,10 @@ async function main(){
      await votePair(red1,red2,'Red',miss);
     }
     await votePair(blue1,blue2,'Blue',cell);
+    if(cell===targetCells[0]&&hostState.phase!=='finished'){
+     assert.equal(await blue1.locator('#enemy button.cell[data-cell="'+cell+'"]').innerText(),'✕','A partially hit enemy ship must still display X');
+     assert.equal(await red1.locator('#own button.cell[data-cell="'+cell+'"]').innerText(),'✕','A partially hit friendly ship must still display X');
+    }
    }
   }
   assert.equal(hostState.phase,'finished','Browser-driven game should reach victory');
@@ -209,6 +213,15 @@ async function main(){
   assert(revealed>=17,'Finished game should show all 17 enemy ship segments');
   assert.equal(await red1.locator('#enemy .revealed-survivor').count()>0,true,'Remaining unsunk enemy ships not highlighted');
   assert.equal(await blue1.locator('#enemy .sunk-ship').count()>=17,true,'Winning side should see all defeated fleet segments');
+  const shipSegments=new Set(['◀','━','▶','▲','┃','▼']);
+  for(const cell of hostState.admin.Red.ships.flatMap(ship=>ship.cells)){
+   const enemy=blue1.locator('#enemy button.cell[data-cell="'+cell+'"]');
+   const own=red1.locator('#own button.cell[data-cell="'+cell+'"]');
+   assert(shipSegments.has(await enemy.innerText()),'Sunk enemy segment must show bow/hull/stern instead of X: '+cell);
+   assert(shipSegments.has(await own.innerText()),'Sunk friendly segment must show bow/hull/stern instead of X: '+cell);
+   assert.equal(await own.evaluate(el=>el.classList.contains('friendly-sunk-hull')),true,'Friendly sunk hull needs distinct styling');
+  }
+  console.log('PASS Chromium: partial hits retain X; fully sunk ships render connected hull shapes on both grids');
   console.log('PASS Chromium: endgame reveals all missed enemy ships');
 
   await blue1.locator('#endgame.victory').waitFor({state:'visible',timeout:10000});
