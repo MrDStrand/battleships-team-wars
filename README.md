@@ -1,6 +1,6 @@
 # Battleships — Team Wars
 
-Multiplayer 10x10 Battleships with five ships per team, automatic server-side random fleet placement, untimed majority-vote attacks, and no islands. Each player receives one private Peek per entire match. Live anonymous attack-vote counts are displayed on the enemy grid. The latest incoming enemy attack is outlined on each team's own grid.
+Multiplayer 10x10 Battleships with five ships per team, automatic server-side random fleet placement, untimed majority-vote attacks, and no islands. Each player receives one publicly revealed Peek per entire match. Live attack votes identify players by name on both teams' grids. The latest incoming enemy attack is outlined on each team's own grid.
 
 ## Deploy
 
@@ -103,15 +103,12 @@ A game room is automatically deleted **60 minutes after the last connected playe
 
 The isolated test `tests/room-cleanup.js` runs a second temporary local server with a shortened timeout and verifies expiration, complete token invalidation, reconnect cancellation, and independence from other occupied rooms. It is part of the GitHub Actions multiplayer workflow.
 
-## Peek — exactly once per player per entire game
+## Named live votes, public Peek outcomes and final fleet reveal
 
-**Peek is a single-use ability per player, per match.** It does not refresh when either team fires, or when turns alternate.
+**Each player's one Peek per game is now public.** The player selects **PEEK** and an enemy square; the server reveals HIT or MISS to *everyone in the same game room*, including both teams and the authenticated Game Master. A small red square means HIT and a small yellow square means MISS. Both teams see each other's peek locations and results, with the peeking player's name. Peek does not fire a shot or consume a turn, and the per-player allowance never refreshes during a match. Resetting and starting a new match restores the allowance.
 
-1. Once battle starts, select **PEEK** on the enemy grid, then click any square — including during the opposing team's turn or while the match is paused.
-2. The server checks the enemy fleet and returns a private **HIT** or **MISS** result only to the requesting player's socket; the player also sees the result on their own grid and after reconnecting.
-3. The Peek is consumed for the remainder of that match. Other players on the same team **do not** see the hit/miss, even if they peek at the same square. The player chooses whether to share their private intelligence verbally.
-4. The defending team's players can see a distinct **◉** marker on the square the opponent peeked at, but **never** receive the result of that peek. This indicator remains visible throughout the match.
-5. The defender's own grid also displays **live opponent vote counts** on targeted squares while the opponent is voting, without disclosing individual voter identities. Vote counters clear naturally when the attack resolves.
-6. Game Master authorization, room isolation, vote-majority mechanics, team-wide locks, ship visibility, and the 60-minute empty-room cleanup remain intact.
+**Voting is no longer anonymous.** Every live attack vote is associated with its player's callsign. Both teams see exactly who is voting for each coordinate on the appropriate grid, plus full names in the vote-roster strip below the grid. Vote selections and identities update immediately when players change votes, get disconnected, or targets are locked, and disappear when the attack resolves. The underlying majority-vote rule is unchanged.
 
-The match's **Reset** / **Start** clears all players' used Peek allowances and private results for the new game. An in-progress game reconnect does **not** restore an already-used Peek.
+**When a match finishes**, the server sends the complete enemy fleet placements to every player. The enemy grid reveals all five ships, including untouched ship segments and ships that remained afloat. Prior to the finished state, only already-sunk enemy hulls are revealed; unrevealed ship locations stay protected.
+
+The Game Master still cannot participate as a player. Room isolation, team target locks, automatic fleets, radar/battle audio, and 60-minute empty-room expiration are preserved.
