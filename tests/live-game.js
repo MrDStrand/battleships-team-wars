@@ -205,6 +205,7 @@ async function run(){
  await wait(()=>blue[0].state?.turn==='Blue'&&blue[0].state?.phase==='battle','Blue turn');
  let miss=option('Blue',c=>!redCells.has(c));assert(miss,'No legal Blue miss target');await fire(blue,'Blue',miss);
  await wait(()=>blue[0].state.board.attacks.includes(miss),'Blue miss state');assert(secondHost.state.admin.Blue.shots.length===1,'Room A attack modified Room B shots');assert(secondHost.state.events.length===1,'Room A battle log leaked to Room B');assert(!blue[0].state.board.hitCells.includes(miss),'Miss reported as hit');await wait(()=>red[0].state.board.latestIncoming===miss,'Red latest incoming miss');pass('Miss recorded and latest incoming marker',miss);
+ assert(!blue[0].state.board.voteNames[miss]&&!red[0].state.board.opponentVoteNames[miss],'Resolved shot retained named live voters');
  assert(!(await ack(blue[0],'player:peek','2,2')).ok,'Peek refreshed after an attack turn');pass('Peek does not refresh after Blue/Red attack cycles');
  await ok(secondHost,'host:reset',null);assert(host.state.phase==='battle','Resetting Room B interrupted Room A');pass('Reset in one room cannot change the other active game');
  await wait(()=>red[0].state?.turn==='Red'&&red[0].state?.phase==='battle','Red turn');
