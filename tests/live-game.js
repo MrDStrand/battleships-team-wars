@@ -134,7 +134,7 @@ async function run(){
  assert(host.state.turn==='Blue','Blue must attack first');pass('Automatic battle start and Blue first');
  assert(secondHost.state.phase==='battle'&&secondHost.state.admin.Blue.shots.length===1,'Starting Room A altered Room B');pass('Both rooms can run active battles simultaneously');
  assert(!blue[0].state.board.ships.some(x=>!x.cells?.length),'Blue should see its own ships');
- assert(!blue[0].state.board.enemyShips,'Enemy ship data leaked');pass('Own ships visible and enemy ships hidden');
+ assert(!blue[0].state.board.enemyShips&&blue[0].state.board.revealedEnemyShips.length===0,'Enemy ship locations leaked before finish');pass('Own ships visible and enemy ships hidden until game end');
  assert(!blue[0].state.admin&&!red[0].state.admin,'Player received GM-only data');
  assert(!('intelligence' in host.state),'Retired intelligence leaked into GM state');
  pass('GM-only ship secrecy and removed intelligence');
@@ -147,15 +147,17 @@ async function run(){
  assert(peek.hit===true,'Private peek returned wrong hit result');
  await wait(()=>blue[0].state.board.peekRemaining===0&&blue[0].state.board.privatePeeks.length===1,'Private peek returned to original player');
  assert(blue[0].state.board.privatePeeks[0].hit===true,'Personal peek result not retained on reconnect state');
- assert(blue[1].state.board.privatePeeks.length===0,'Private peek result leaked to teammate');
+ assert(blue[1].state.board.privatePeeks.length===0,'Personal peek history must remain per player');
+ await wait(()=>blue[1].state.board.teamPeeks.some(p=>p.cell===secretSquare&&p.hit===true),'Teammate missing shared hit intel');
  await wait(()=>red[0].state.board.opponentPeeks.some(p=>p.cell===secretSquare),'Enemy grid does not show peek marker');
- assert(!red[0].state.board.opponentPeeks.some(p=>'hit' in p),'Peek result leaked to opponent');
+ assert(red[0].state.board.opponentPeeks.some(p=>p.cell===secretSquare&&p.hit===true),'Opponent missing public hit intel');
  assert(!(await ack(blue[0],'player:peek','1,1')).ok,'A second peek in the same game was permitted');
  assert(blue[1].state.board.peekRemaining===1,'A teammate incorrectly lost their own peek');
  const teammatePeek=await ok(blue[1],'player:peek','0,0');
  assert(typeof teammatePeek.hit==='boolean','Teammate peek did not report hit/miss');
- assert(blue[0].state.board.privatePeeks.length===1,'Teammate peek result leaked to first player');
- pass('Once-per-game private peeks; only opposing team sees selected square, never its result');
+ assert(blue[0].state.board.privatePeeks.length===1,'Personal peek history changed after teammate peek');
+ await wait(()=>blue[0].state.board.teamPeeks.some(p=>p.cell==='0,0'&&p.hit===teammatePeek.hit),'Teammate peek not shared with team');
+ pass('Once-per-game peeks; hit/miss shared to both teams while individual usage remains limited');
  phase='battle';
  await ok(host,'host:pause',null);await wait(()=>host.state?.phase==='paused','pause');
  assert(!(await ack(blue[0],'vote','0,0')).ok,'Vote accepted while paused');
@@ -190,6 +192,8 @@ async function run(){
  const pending=blue[0].state.board.options[0];
  await ok(blue[0],'vote',pending);
  await wait(()=>blue[1].state.board.votes[pending]===1,'first vote visible');
+ assert(blue[1].state.board.voteNames[pending]?.includes(blue[0].name),'Teammates do not see voter name');
+ assert(red[0].state.board.opponentVoteNames[pending]?.includes(blue[0].name),'Opponents do not see voter name');
  await ok(blue[1],'target:lock',pending);
  await wait(()=>!blue[0].state.board.votes[pending]&&blue[0].state.board.myVote===null,'lock cancels outstanding vote');
  assert(!host.state.admin.Blue.shots.includes(pending),'Lock unexpectedly fired an attack');
@@ -226,6 +230,18 @@ async function run(){
    await fire(red,'Red',next);
  }
  await wait(()=>host.state?.phase==='finished','victory',18000);
+ for(const p of [...blue,...red]){
+   assert(p.state?.phase==='finished','Player did not receive endgame state');
+   const enemyTeam=p.state.me.team==='Blue'?'Red':'Blue';
+   const expectedShips=host.state.admin[enemyTeam].ships;
+   assert(p.state.board.revealedEnemyShips.length===5,'Five enemy ships not revealed at game end');
+   for(const ship of expectedShips){
+     const visible=p.state.board.revealedEnemyShips.find(x=>x.name===ship.name);
+     assert(visible&&ship.cells.every(c=>visible.cells.includes(c)),'Enemy ship segments were not fully revealed: '+ship.name);
+   }
+ }
+ pass('All enemy ships, including unhit sections and surviving ships, revealed only at game end');
+
  assert(host.state.winner==='Blue','Unexpected winner '+host.state.winner);pass('Full game reaches Blue victory',String(attacks)+' attacks');
  assert(blue[0].state.events.some(x=>x.team==='Blue'&&x.result==='HIT'),'Timestamped hit events missing');
  assert(host.state.events.every(x=>Number.isInteger(x.time)&&x.time>0),'Battle event timestamp missing');
