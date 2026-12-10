@@ -114,7 +114,9 @@ function board(el,ships,shots,hits,sunk,selectable,vote,votes={},size=10,latestI
   if(ship){
    const segments=new Set(ship.cells);
    b.classList.add(ship.remaining?'revealed-survivor':'sunk-ship','ship-hull');
-   b.textContent=shipSegment(ship.cells,cell);
+   // Keep X on struck segments of ships still afloat; switch every segment
+   // to the continuous hull only once that ship is fully sunk.
+   b.textContent=ship.remaining&&shotSet.has(cell)?'✕':shipSegment(ship.cells,cell);
    b.title=ship.name+(ship.remaining?' REVEALED AFTER GAME':' SUNK')+' at '+label(r,c);
    if(!ship.remaining)b.classList.add('destroyed-hull');
    if(segments.has(coord(r,c-1)))b.classList.add('sunk-join-left');
