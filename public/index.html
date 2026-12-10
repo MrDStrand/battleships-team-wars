@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#061421">
 <title>Battleships — Naval Command</title>
-<link rel="stylesheet" href="/style.css?v=20261204-peekcolors3">
+<link rel="stylesheet" href="/style.css?v=20261210-publicintel1">
 </head>
 <body class="command-ui">
 <header class="command-header">
@@ -40,13 +40,13 @@
     <article class="panel battle-board your-board">
       <div class="board-heading"><span class="board-icon">◈</span><div><span class="overline">FRIENDLY TERRITORY</span><h3>YOU <small>YOUR FLEET</small></h3></div><span class="board-tag">DEFENSE</span></div>
       <div class="board-shell"><div class="axis-top" aria-hidden="true"></div><div class="axis-left" aria-hidden="true"></div><div id="own" class="board"></div></div>
-      <div class="board-footer"><span>◈ FLEET DEPLOYED</span><span>◎ ENEMY VOTES · ◉ ENEMY PEEKS</span></div><p id="enemy-activity" class="enemy-activity" role="status">OPPONENT TARGETING · NO ACTIVITY</p>
+      <div class="board-footer"><span>◈ FLEET DEPLOYED</span><span>◎ NAMED ENEMY VOTES · ■ ENEMY PEEKS</span></div><p id="enemy-activity" class="enemy-activity" role="status">OPPONENT TARGETING · NO ACTIVITY</p><div id="opponent-vote-roster" class="vote-roster" aria-live="polite"></div>
     </article>
     <article class="panel battle-board enemy-board-panel">
       <div class="board-heading"><span class="board-icon danger-icon">◎</span><div><span class="overline">HOSTILE TERRITORY</span><h3>ENEMY <small>ATTACK GRID</small></h3></div><span class="board-tag hostile">TARGETING</span></div>
       <div class="board-shell"><div class="axis-top" aria-hidden="true"></div><div class="axis-left" aria-hidden="true"></div><div id="enemy" class="board"></div></div>
       <div class="enemy-tools"><button type="button" id="peek-mode" class="peek-mode" aria-pressed="false">◉ PEEK <span id="peek-left">1 LEFT</span></button><button type="button" id="lock-mode" class="mode-switch" role="switch" aria-label="Attack grid mode: Vote or Lock" aria-checked="false"><span class="switch-choice switch-vote">VOTE</span><span class="switch-choice switch-lock">LOCK</span><span class="switch-thumb" aria-hidden="true"></span></button><span id="lock-status" role="status">VOTE for attacks • LOCK to mark water off limits</span></div>
-      <p id="votestatus"></p><div id="peek-result" class="peek-result" role="status" aria-live="polite">One private peek per game. Select PEEK and choose any enemy square.</div><div id="peek-history" class="peek-history"></div>
+      <p id="votestatus"></p><div id="vote-roster" class="vote-roster" aria-live="polite"></div><div id="peek-result" class="peek-result" role="status" aria-live="polite">One Peek per player per game. Results are shared with everyone.</div><div id="peek-history" class="peek-history"></div>
     </article>
     <aside class="command-rail command-rail-right">
       <section class="panel status-panel"><div class="overline">OPERATIONAL STATUS</div><h3>FLEET STRENGTH</h3><div id="teams"></div></section>
@@ -57,5 +57,5 @@
 </section>
 <div id="endgame" class="endgame" hidden role="dialog" aria-modal="true" aria-labelledby="endgame-title"><div id="endgame-effects" class="endgame-effects" aria-hidden="true"></div><div class="endgame-card"><div id="endgame-emblem" class="endgame-emblem"></div><h1 id="endgame-title"></h1><p id="endgame-subtitle"></p><button type="button" id="endgame-close">View battlefield</button></div></div>
 </main>
-<script src="/socket.io/socket.io.js"></script><script src="/battle-audio.js?v=20261204-peekcolors3"></script><script src="/app.js?v=20261204-peekcolors3"></script>
+<script src="/socket.io/socket.io.js"></script><script src="/battle-audio.js?v=20261210-publicintel1"></script><script src="/app.js?v=20261210-publicintel1"></script>
 </body></html>
